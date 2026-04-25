@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warehouse Management System</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
+
+<body>
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-warehouse"></i>
+            <span class="brand">WMS</span>
+        </div>
+        <ul class="nav-links">
+            <li class="active" data-section="dashboard">
+                <i class="fas fa-chart-line"></i>
+                <span>Dashboard</span>
+            </li>
+            <li data-section="inventory">
+                <i class="fas fa-boxes"></i>
+                <span>Inventory</span>
+            </li>
+            <li data-section="categories">
+                <i class="fas fa-tags"></i>
+                <span>Categories</span>
+            </li>
+            <li data-section="flowchart">
+                <i class="fas fa-project-diagram"></i>
+                <span>Flowchart</span>
+            </li>
+            <li data-section="reports">
+                <i class="fas fa-file-alt"></i>
+                <span>Reports</span>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <button class="theme-toggle" id="themeToggle" title="Toggle Theme">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+        <div class="sidebar-user" id="sidebarUser">
+            <div class="user-avatar">
+                <i class="fas fa-user-circle"></i>
+            </div>
+            <div class="user-info">
+                <span class="user-name" id="userName">Loading...</span>
+                <span class="user-role" id="userRole">...</span>
+            </div>
+            <button class="user-logout" id="logoutBtn" title="Logout">
+                <i class="fas fa-sign-out-alt"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <div class="nav-history">
+                    <button class="nav-history-btn" id="backBtn" title="Go Back">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <button class="nav-history-btn" id="forwardBtn" title="Go Forward">
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+                <h1 class="page-title">Dashboard</h1>
+            </div>
+            <div class="top-actions">
+                <button class="btn btn-primary" id="addItemBtn">
+                    <i class="fas fa-plus"></i> Add Item
+                </button>
+            </div>
+        </header>
+
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="section active">
+            <div class="stats-grid">
+                <div class="stat-card clickable" onclick="app.navigateTo('inventory')" title="View Inventory">
+                    <div class="stat-icon blue">
+                        <i class="fas fa-box"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="totalItems">0</h3>
+                        <p>Total Items</p>
+                    </div>
+                </div>
+                <div class="stat-card clickable" onclick="app.navigateTo('categories')" title="View Categories">
+                    <div class="stat-icon green">
+                        <i class="fas fa-tags"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="totalCategories">0</h3>
+                        <p>Categories</p>
+                    </div>
+                </div>
+                <div class="stat-card clickable" onclick="app.showLowStock()" title="View Low Stock Items">
+                    <div class="stat-icon orange">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="lowStockItems">0</h3>
+                        <p>Low Stock Alerts</p>
+                    </div>
+                </div>
+                <div class="stat-card clickable" onclick="app.navigateTo('inventory')" title="View Inventory">
+                    <div class="stat-icon purple">
+                        <i class="fas fa-cubes"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="totalQuantity">0</h3>
+                        <p>Total Quantity</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="charts-grid">
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-chart-bar"></i> Stock by Category</h2>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-chart-pie"></i> Stock Status</h2>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reorder Suggestions -->
+            <div class="card reorder-card" id="reorderCard" style="margin-bottom: 32px;">
+                <div class="card-header">
+                    <h2><i class="fas fa-cart-plus"></i> Reorder Suggestions</h2>
+                </div>
+                <div class="card-body">
+                    <div class="reorder-list" id="reorderList">
+                        <!-- Dynamic content -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="card recent-activity">
+                    <div class="card-header">
+                        <h2><i class="fas fa-history"></i> Activity Log</h2>
+                        <button class="btn btn-sm btn-secondary" onclick="app.clearActivityLog()">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <ul class="activity-list" id="activityList">
+                            <!-- Dynamic content -->
+                        </ul>
+                    </div>
+                </div>
+                <div class="card quick-actions">
+                    <div class="card-header">
+                        <h2><i class="fas fa-bolt"></i> Quick Actions</h2>
+                    </div>
+                    <div class="card-body">
+                        <button class="quick-btn" onclick="app.navigateTo('inventory')">
+                            <i class="fas fa-search"></i>
+                            <span>Search Inventory</span>
+                        </button>
+                        <button class="quick-btn" onclick="app.showLowStock()">
+                            <i class="fas fa-bell"></i>
+                            <span>View Low Stock</span>
+                        </button>
+                        <button class="quick-btn" onclick="app.openModal()">
+                            <i class="fas fa-plus-circle"></i>
+                            <span>Add New Item</span>
+                        </button>
+                        <button class="quick-btn" onclick="app.navigateTo('categories')">
+                            <i class="fas fa-list"></i>
+                            <span>Browse Categories</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Inventory Section -->
+        <section id="inventory" class="section">
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-boxes"></i> Inventory Management</h2>
+                    <div class="filters">
+                        <div class="search-box">
+                            <i class="fas fa-search" id="searchIcon"></i>
+                            <input type="text" id="searchInput" placeholder="Search items..." autocomplete="off">
+                            <div class="search-suggestions" id="searchSuggestions"></div>
+                        </div>
+                        <select id="categoryFilter">
+                            <option value="">All Categories</option>
+                        </select>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="lowStockFilter">
+                            <span>Low Stock Only</span>
+                        </label>
+                        <button class="btn btn-secondary btn-sm" onclick="app.exportCSV()" title="Export to CSV">
+                            <i class="fas fa-file-csv"></i> Export
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="bulk-actions" id="bulkActions" style="display:none;">
+                        <span id="selectedCount">0 items selected</span>
+                        <button class="btn btn-secondary btn-sm" onclick="app.exportSelectedCSV()">
+                            <i class="fas fa-file-csv"></i> Export Selected
+                        </button>
+                        <button class="btn btn-primary btn-sm" onclick="app.exportSelectedPDF()">
+                            <i class="fas fa-file-pdf"></i> PDF Selected
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="app.clearSelection()">
+                            <i class="fas fa-times"></i> Clear
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th class="select-col">
+                                        <input type="checkbox" id="selectAllCheckbox" onchange="app.toggleSelectAll()"
+                                            title="Select all">
+                                    </th>
+                                    <th>Item Name</th>
+                                    <th>Category</th>
+                                    <th>Quantity</th>
+                                    <th>Unit</th>
+                                    <th>Location</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryTable">
+                                <!-- Dynamic content -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="empty-state" id="emptyState" style="display: none;">
+                        <i class="fas fa-box-open"></i>
+                        <p>No items found</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Categories Section -->
+        <section id="categories" class="section">
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-tags"></i> Categories</h2>
+                </div>
+                <div class="card-body">
+                    <div class="categories-grid" id="categoriesGrid">
+                        <!-- Dynamic content -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Flowchart Section -->
+        <section id="flowchart" class="section">
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-project-diagram"></i> Warehouse Flowchart</h2>
+                </div>
+                <div class="card-body">
+                    <div class="mermaid" id="warehouseFlowchart">
+                        <div style="text-align:center;padding:40px;color:var(--text-muted)">
+                            <i class="fas fa-spinner fa-spin"
+                                style="font-size:32px;margin-bottom:12px;display:block"></i>
+                            Loading flowchart...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Reports Section -->
+        <section id="reports" class="section">
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-file-alt"></i> Warehouse Reports</h2>
+                    <button class="btn btn-primary btn-sm" onclick="app.generateReport()">
+                        <i class="fas fa-sync-alt"></i> Refresh Report
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="report-grid" id="reportGrid">
+                        <!-- Dynamic report content -->
+                    </div>
+                    <div class="report-actions" style="margin-top:24px;display:flex;gap:12px;justify-content:flex-end;">
+                        <button class="btn btn-secondary" onclick="app.printReport()">
+                            <i class="fas fa-print"></i> Print Report
+                        </button>
+                        <button class="btn btn-primary" onclick="app.downloadPDF()">
+                            <i class="fas fa-file-pdf"></i> Download PDF
+                        </button>
+                        <button class="btn btn-primary" onclick="app.downloadReport()">
+                            <i class="fas fa-download"></i> Download Text
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Item Details Section -->
+        <section id="itemDetails" class="section">
+            <div class="details-header">
+                <button class="btn btn-secondary" onclick="app.goBack()">
+                    <i class="fas fa-arrow-left"></i> Back
+                </button>
+                <div class="details-actions">
+                    <button class="btn btn-primary" id="detailEditBtn">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+                    <button class="btn btn-danger" id="detailDeleteBtn">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                </div>
+            </div>
+            <div class="details-card">
+                <div class="details-icon" id="detailIcon">
+                    <i class="fas fa-box"></i>
+                </div>
+                <div class="details-content">
+                    <h1 id="detailName">Item Name</h1>
+                    <div class="details-meta">
+                        <span class="detail-badge" id="detailCategory">
+                            <i class="fas fa-tag"></i> Category
+                        </span>
+                        <span class="detail-badge" id="detailLocation">
+                            <i class="fas fa-map-marker-alt"></i> Location
+                        </span>
+                    </div>
+                    <div class="details-stats">
+                        <div class="detail-stat">
+                            <span class="detail-stat-value" id="detailQuantity">0</span>
+                            <span class="detail-stat-label">Quantity</span>
+                        </div>
+                        <div class="detail-stat">
+                            <span class="detail-stat-value" id="detailUnit">pcs</span>
+                            <span class="detail-stat-label">Unit</span>
+                        </div>
+                        <div class="detail-stat">
+                            <span class="detail-stat-value" id="detailMinStock">0</span>
+                            <span class="detail-stat-label">Min Stock</span>
+                        </div>
+                    </div>
+                    <div class="details-status" id="detailStatus">
+                        <span class="badge badge-success"><i class="fas fa-check"></i> Stock OK</span>
+                    </div>
+                    <div class="details-dates">
+                        <p><i class="fas fa-calendar-plus"></i> Created: <span id="detailCreated">-</span></p>
+                        <p><i class="fas fa-calendar-check"></i> Updated: <span id="detailUpdated">-</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="details-extras">
+                <div class="card qr-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-qrcode"></i> Item QR Code</h2>
+                    </div>
+                    <div class="card-body" style="display:flex;flex-direction:column;align-items:center;gap:16px;">
+                        <div id="qrcode"></div>
+                        <button class="btn btn-secondary btn-sm" onclick="app.downloadQR()">
+                            <i class="fas fa-download"></i> Download QR
+                        </button>
+                    </div>
+                </div>
+                <div class="card stock-history-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-history"></i> Stock Movement History</h2>
+                    </div>
+                    <div class="card-body">
+                        <ul class="stock-history-list" id="stockHistoryList">
+                            <!-- Dynamic content -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Add/Edit Item Modal -->
+    <div class="modal" id="itemModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add New Item</h2>
+                <button class="close-btn" onclick="app.closeModal()">&times;</button>
+            </div>
+            <form id="itemForm" onsubmit="app.saveItem(event)">
+                <input type="hidden" id="itemId">
+
+                <div class="form-group">
+                    <label for="itemName">Item Name</label>
+                    <input type="text" id="itemName" required placeholder="Enter item name">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="itemCategory">Category</label>
+                        <select id="itemCategory">
+                            <option value="">Select Category</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="itemLocation">Location</label>
+                        <input type="text" id="itemLocation" placeholder="e.g., Aisle A-1">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="itemQuantity">Quantity</label>
+                        <input type="number" id="itemQuantity" required min="0" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="itemUnit">Unit</label>
+                        <input type="text" id="itemUnit" placeholder="pcs, kg, liters..." value="pcs">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="itemMinStock">Minimum Stock Level</label>
+                    <input type="number" id="itemMinStock" required min="0" value="10">
+                    <small>Alert when stock falls below this number</small>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="app.closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>
